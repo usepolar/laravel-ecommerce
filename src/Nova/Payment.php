@@ -62,20 +62,27 @@ class Payment extends Resource
                 })
                 ->onlyOnForms(),
             Badge::make('Status')
-            ->displayUsing(function ($value) {
-                return str_replace('_', ' ', $value);
-            })
-            ->map([
-                'requires confirmation' => 'info',
-                'requires action' => 'warning',
-                'processing' => 'warning',
-                'requires capture' => 'info',
-                'canceled' => 'info',
-                'succeeded' => 'success',
-            ])
-            ->addTypes([
-                'requires payment method' => 'bg-50',
-            ]),
+                ->displayUsing(function ($value) {
+                    return str_replace('_', ' ', $value);
+                })
+                ->map([
+                    'requires_confirmation' => 'info',
+                    'requires_action' => 'warning',
+                    'processing' => 'warning',
+                    'requires_capture' => 'info',
+                    'canceled' => 'info',
+                    'succeeded' => 'success',
+                    'requires_payment_method' => 'info',
+                ])
+                ->labels([
+                    'requires_confirmation' => 'Requires Confirmation',
+                    'requires_action' => 'Requires Action',
+                    'processing' => 'Processing',
+                    'requires_capture' => 'Requires Capture',
+                    'canceled' => 'Canceled',
+                    'succeeded' => 'Succeeded',
+                    'requires_payment_method' => 'Requires Payment Method',
+                ]),
             Text::make('Card brand')->hideFromIndex(),
             Text::make('Card last four')->hideFromIndex(),
             Text::make('Last error message', 'stripe_error_message')
