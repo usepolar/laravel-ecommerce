@@ -1,7 +1,7 @@
 # A simple ecommerce solution for Laravel apps
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/wearefar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/wearefar/laravel-ecommerce)
-[![Total Downloads](https://img.shields.io/packagist/dt/wearefar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/wearefar/laravel-ecommerce)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/usepolar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/usepolar/laravel-ecommerce)
+[![Total Downloads](https://img.shields.io/packagist/dt/usepolar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/usepolar/laravel-ecommerce)
 
 A Laravel package to build a simple ecommerce.
 
@@ -10,7 +10,7 @@ A Laravel package to build a simple ecommerce.
 You can install the package via composer:
 
 ```bash
-composer require wearefar/laravel-ecommerce
+composer require usepolar/laravel-ecommerce
 ```
 
 You can publish and run the migrations with:
@@ -38,7 +38,7 @@ Add the path to the template files in your `tailwind.config.js` file.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    './vendor/wearefar/ecommerce/resources/views/**/*.blade.php',
+    './vendor/usepolar/laravel-ecommerce/resources/views/**/*.blade.php',
     ...
   ],
   ...
@@ -98,7 +98,7 @@ Please see [CONTRIBUTING](.github/CONTRIBUTING.md) for details.
 
 ## Security Vulnerabilities
 
-If you've found a bug regarding security please mail [victor@wearefar.com](mailto:victor@wearefar.com) instead of using the issue tracker.
+If you've found a bug regarding security please mail [victor@polar.cat](mailto:victor@polar.cat) instead of using the issue tracker.
 
 ## Credits
 

@@ -1,13 +1,13 @@
 {
-    "name": "wearefar/laravel-ecommerce",
+    "name": "usepolar/laravel-ecommerce",
     "description": "A Laravel package to build a simple ecommerce",
-    "homepage": "https://github.com/wearefar/laravel-ecommerce",
+    "homepage": "https://github.com/usepolar/laravel-ecommerce",
     "license": "MIT",
     "authors": [
         {
             "name": "Victor Guerrero",
-            "email": "victor@wearefar.com",
-            "homepage": "https://vguerrerobosch.com"
+            "email": "victor@polar.cat",
+            "homepage": "https://polar.cat"
         }
     ],
     "require": {
