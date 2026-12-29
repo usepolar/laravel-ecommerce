@@ -1,7 +1,7 @@
 # A simple ecommerce solution for Laravel apps
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/usepolar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/usepolar/laravel-ecommerce)
-[![Total Downloads](https://img.shields.io/packagist/dt/usepolar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/usepolar/laravel-ecommerce)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/polar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/polar/laravel-ecommerce)
+[![Total Downloads](https://img.shields.io/packagist/dt/polar/laravel-ecommerce.svg?style=flat-square)](https://packagist.org/packages/polar/laravel-ecommerce)
 
 A Laravel package to build a simple ecommerce.
 
@@ -10,7 +10,7 @@ A Laravel package to build a simple ecommerce.
 You can install the package via composer:
 
 ```bash
-composer require usepolar/laravel-ecommerce
+composer require polar/laravel-ecommerce
 ```
 
 You can publish and run the migrations with:
@@ -38,7 +38,7 @@ Add the path to the template files in your `tailwind.config.js` file.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    './vendor/usepolar/laravel-ecommerce/resources/views/**/*.blade.php',
+    './vendor/polar/laravel-ecommerce/resources/views/**/*.blade.php',
     ...
   ],
   ...
