@@ -1,23 +1,23 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Listeners;
+namespace Polar\Ecommerce\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
-use WeAreFar\Ecommerce\Events\OrderSucceeded;
-use WeAreFar\Ecommerce\Notifications\NewOrderNotification;
+use Polar\Ecommerce\Events\OrderSucceeded;
+use Polar\Ecommerce\Notifications\NewOrderNotification;
 
-class SendNewOrderNotification implements ShouldQueue
+/** Queued by the notification. If it fails, the order goes on. */
+class SendNewOrderNotification
 {
-    /**
-     * Handle the event.
-     *
-     * @param  object  $event
-     * @return void
-     */
-    public function handle(OrderSucceeded $event)
+    public function handle(OrderSucceeded $event): void
     {
-        Notification::route('mail', config('ecommerce.admin_email'))
-            ->notify(new NewOrderNotification($event->order));
+        $emails = array_filter(array_map(trim(...), explode(',', (string) config('ecommerce.orders.email'))));
+
+        if (! $emails) {
+            return;
+        }
+
+        rescue(fn () => Notification::route('mail', $emails)
+            ->notify(new NewOrderNotification($event->order)));
     }
 }

@@ -1,7 +1,10 @@
-<div x-cloak>
+<div>
+  {{-- Hidden until Alpine starts, without CSS of the app. --}}
   <div
-    class="fixed inset-y-0 right-0 w-full max-w-xl bg-white p-5 md:p-12 lg:p-16 z-40 shadow-xl"
+    style="display: none"
+    class="fixed inset-y-0 right-0 w-full max-w-xl bg-white p-5 md:p-12 lg:p-16 z-40 shadow-xl **:focus-visible:outline-2 **:focus-visible:outline-offset-2 **:focus-visible:outline-black"
     x-show="open"
+    x-trap.noscroll.inert="open"
     x-on:keydown.escape.window="open = false"
     x-transition:enter="transition ease-out duration-300"
     x-transition:enter-start="transform translate-x-full"
@@ -19,13 +22,15 @@
       aria-label="@lang('Close')"
     ><x-ecommerce::icons.x class="w-6 h-6" role="presentation" /></button>
 
-    <div class="h-full overflow-y-auto">
+    {{-- The padding leaves room for the outline of the focus. --}}
+    <div class="h-full overflow-y-auto -mx-1 px-1 pb-1">
       {{ $slot }}
     </div>
 
   </div>
   <div
-    class="fixed inset-0 bg-black bg-opacity-50 z-30"
+    style="display: none"
+    class="fixed inset-0 bg-black/50 z-30"
     @click="open = false"
     x-show="open"
     x-transition:enter="transition ease-out duration-300"

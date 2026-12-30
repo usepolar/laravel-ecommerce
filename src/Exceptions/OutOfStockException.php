@@ -1,32 +1,14 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Exceptions;
+namespace Polar\Ecommerce\Exceptions;
 
 use Exception;
+use Polar\Ecommerce\Contracts\Product;
 
 class OutOfStockException extends Exception
 {
-    public $product;
-
-    public function __construct($product)
+    public function __construct(public readonly Product $product)
     {
-        $this->product = $product;
-    }
-    /**
-     * Render the exception as an HTTP response.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function render($request)
-    {
-        return response()->json([
-            'message' => "Product \"{$this->product->name}\" is out of stock",
-            'error' => [
-                'code' => 'out_of_stock',
-                'productId' => $this->product->id,
-                'stock' => $this->product->stock,
-            ],
-        ], 406);
+        parent::__construct(__(':name is no longer available.', ['name' => $product->productName()]));
     }
 }

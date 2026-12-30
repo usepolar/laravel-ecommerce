@@ -1,14 +1,11 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Models;
+namespace Polar\Ecommerce\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Address extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'name',
         'address_line_1',

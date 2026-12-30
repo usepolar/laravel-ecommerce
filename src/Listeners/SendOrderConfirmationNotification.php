@@ -1,21 +1,15 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Listeners;
+namespace Polar\Ecommerce\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
-use WeAreFar\Ecommerce\Events\OrderSucceeded;
-use WeAreFar\Ecommerce\Notifications\OrderConfirmationNotification;
+use Polar\Ecommerce\Events\OrderSucceeded;
+use Polar\Ecommerce\Notifications\OrderConfirmationNotification;
 
-class SendOrderConfirmationNotification implements ShouldQueue
+/** Queued by the notification. If it fails, the order goes on. */
+class SendOrderConfirmationNotification
 {
-    /**
-     * Handle the event.
-     *
-     * @param  object  $event
-     * @return void
-     */
-    public function handle(OrderSucceeded $event)
+    public function handle(OrderSucceeded $event): void
     {
-        $event->order->customer->notify(new OrderConfirmationNotification($event->order));
+        rescue(fn () => $event->order->customer->notify(new OrderConfirmationNotification($event->order)));
     }
 }

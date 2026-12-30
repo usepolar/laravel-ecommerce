@@ -1,19 +1,21 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Http\Controllers;
+namespace Polar\Ecommerce\Http\Controllers;
 
-use WeAreFar\Ecommerce\Models\Order;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Polar\Ecommerce\Cart;
 
-class CheckoutController extends Controller
+class CheckoutController
 {
-    public function __invoke()
+    public function __invoke(): View|RedirectResponse
     {
-        $order = Order::with('items')->find(session('cart'));
+        $cart = Cart::current();
 
-        if (is_null($order) || $order->items->isEmpty()) {
-            return redirect()->route('home');
+        if ($cart->isEmpty()) {
+            return redirect(config('ecommerce.shop_path'));
         }
 
-        return view('ecommerce::checkout', compact('order'));
+        return view('ecommerce::checkout', ['order' => $cart->order]);
     }
 }

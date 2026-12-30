@@ -1,52 +1,63 @@
 <?php
 
-namespace WeAreFar\Ecommerce;
+namespace Polar\Ecommerce;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use WeAreFar\Ecommerce\Models\Order;
+use Polar\Ecommerce\Models\Order;
 
+/** Needs the columns price, in cents, and stock, null if unlimited. */
 trait HasOrders
 {
-    public $quantity;
-
+    /** @return BelongsToMany<Order, $this> */
     public function orders(): BelongsToMany
     {
-        return $this->belongsToMany(Order::class, 'order_items', 'item_id', 'order_id')
-                    ->withPivot('quantity', 'unit_price', 'total');
+        return $this->belongsToMany(Order::class, 'order_items', 'product_id', 'order_id')
+            ->withPivot('quantity', 'unit_price', 'total');
     }
 
-    public function getNameAttribute(): ?string
+    /** The name in the shop. Override it if it is not in name. */
+    public function productName(): ?string
     {
-        return $this->name;
+        return $this->name ?? null;
+    }
+
+    /** The URL of its image. Override it if it is not in thumbnail_url. */
+    public function productThumbnail(): ?string
+    {
+        return $this->thumbnail_url ?? null;
     }
 
     public function isOutOfStock(): bool
     {
-        return $this->stock === 0;
+        return ! $this->hasUnlimitedStock() && $this->stock <= 0;
     }
 
     public function hasLowStock(): bool
     {
-        return $this->stock > 0 && $this->stock <= $this->getLowStockThreshold();
+        return $this->stock > 0 && $this->stock <= static::lowStockThreshold();
     }
 
     public function hasUnlimitedStock(): bool
     {
-        return $this->stock === -1;
+        return $this->stock === null;
     }
 
     public function hasStock(int $quantity): bool
     {
-        return $this->stock >= $quantity || $this->hasUnlimitedStock();
+        return $this->hasUnlimitedStock() || $this->stock >= $quantity;
     }
 
-    protected function getLowStockThreshold(): int
+    /** Low or no stock. */
+    #[Scope]
+    protected function lowStock(Builder $query): void
     {
-        return config('ecommerce.low_stock_threshold', 10);
+        $query->whereBetween('stock', [0, static::lowStockThreshold()]);
     }
 
-    public function getThumbnailAttribute(): ?string
+    protected static function lowStockThreshold(): int
     {
-        return $this->thumbnail_url;
+        return config('ecommerce.low_stock_threshold');
     }
 }

@@ -1,114 +1,163 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Models;
+namespace Polar\Ecommerce\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use WeAreFar\Ecommerce\Exceptions\NotEnoughStockException;
-use WeAreFar\Ecommerce\Exceptions\OutOfStockException;
-use WeAreFar\Ecommerce\OrderItem;
+use Polar\Ecommerce\Enums\OrderStatus;
+use Polar\Ecommerce\Events\OrderShipped;
+use Polar\Ecommerce\Events\OrderSucceeded;
 
 class Order extends Model
 {
-    use HasFactory;
-
     protected $guarded = [];
 
-    public static function booting()
+    protected function casts(): array
     {
-        self::creating(function ($order) {
-            $order->code = strtoupper(Str::random(6));
+        return [
+            'status' => OrderStatus::class,
+            'items_total' => 'integer',
+            'adjustments_total' => 'integer',
+            'total' => 'integer',
+            'paid_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $order): void {
+            // Without the characters that get confused.
+            do {
+                $order->code = strtoupper(Str::random(6));
+            } while (preg_match('/[01ILO]/', $order->code) || static::where('code', $order->code)->exists());
         });
     }
 
-    public function shippingAddress()
+    /** @return BelongsTo<Address, $this> */
+    public function shippingAddress(): BelongsTo
     {
         return $this->belongsTo(Address::class, 'shipping_address_id');
     }
 
-    public function customer()
+    public function customer(): MorphTo
     {
         return $this->morphTo();
     }
 
-    public function payment()
+    /** @return HasOne<Payment, $this> */
+    public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
     }
 
-    public function items()
+    /** @return HasMany<OrderItem, $this> */
+    public function items(): HasMany
     {
-        // TODO: Polymorphic relationship would be better here
-        // Probably change to Morph To Many
-        return $this->belongsToMany(config('ecommerce.order_item_model'), 'order_items', 'order_id', 'item_id')->withPivot('quantity', 'unit_price', 'total');
+        return $this->hasMany(OrderItem::class);
     }
 
-    public function addItem(OrderItem $item, int $quantity = 1)
+    /** Paid and not refunded. */
+    #[Scope]
+    protected function successful(Builder $query): void
     {
-        if ($this->hasItem($item)) {
-            $quantity = $this->getItem($item)->pivot->quantity + $quantity;
-        }
-
-        $this->updateItem($item, $quantity);
+        $query->whereIn('orders.status', [OrderStatus::Succeeded, OrderStatus::Shipped]);
     }
 
-    public function updateItem(OrderItem $item, int $quantity)
+    /** Dispatches OrderSucceeded, only once. */
+    public function markAsPaid(): bool
     {
-        if ($item->isOutOfStock()) {
-            throw new OutOfStockException($item);
+        // Together: if the stock fails, Stripe sends the event again.
+        $paid = DB::transaction(function (): bool {
+            $paid = $this->changeUnpaidStatus(OrderStatus::Succeeded, ['paid_at' => now()]);
+
+            if ($paid) {
+                $this->reduceStock();
+            }
+
+            return $paid;
+        });
+
+        if ($paid) {
+            OrderSucceeded::dispatch($this);
         }
 
-        if (! $item->hasStock($quantity)) {
-            throw new NotEnoughStockException($item);
-        }
-
-        if ($quantity <= 0) {
-            $this->remove($product);
-            return;
-        }
-
-        // Is there an alternative to this?
-        $this->items()->sync([$item->id => [
-            'quantity' => $quantity,
-            'unit_price' => $item->price,
-            'total' => $quantity * $item->price,
-        ]], false);
-
-        $this->updateTotals();
+        return $paid;
     }
 
-    public function updateTotals()
+    private function reduceStock(): void
     {
-        // Don't like this here...
+        // Always in the same order, so that two orders don't block each other.
+        foreach ($this->items->sortBy('product_id') as $item) {
+            $product = $item->product()->lockForUpdate()->first();
+
+            if ($product && ! $product->hasUnlimitedStock()) {
+                $product->forceFill(['stock' => max(0, $product->stock - $item->quantity)])->save();
+            }
+        }
+    }
+
+    public function markAsFailed(): bool
+    {
+        return $this->changeUnpaidStatus(OrderStatus::Failed);
+    }
+
+    /** In a single query, as Stripe may send two events at once. */
+    private function changeUnpaidStatus(OrderStatus $status, array $values = []): bool
+    {
+        $changed = static::whereKey($this->getKey())
+            ->whereNotIn('status', OrderStatus::paid())
+            ->update(['status' => $status, ...$values]);
+
         $this->refresh();
 
-        $this->items_total = $this->items->sum('pivot.total');
-        $this->adjustments_total = 0; // TODO
-        $this->total = $this->items_total + $this->adjustments_total;
-
-        $this->save();
+        return (bool) $changed;
     }
 
-    public function removeItem(OrderItem $item)
+    /** When it was paid or, until then, when the cart was started. */
+    public function date(): CarbonInterface
     {
-        $this->items()->detach($item);
-
-        $this->updateTotals();
+        return $this->paid_at ?? $this->created_at;
     }
 
-    public function hasItem(OrderItem $item)
+    public function isPaid(): bool
     {
-        return $this->items->contains($item);
+        return in_array($this->status, OrderStatus::paid(), true);
     }
 
-    public function getItem(OrderItem $item)
+    public function isReadyForShipping(): bool
     {
-        return $this->items->find($item);
+        return $this->status === OrderStatus::Succeeded;
     }
 
-    public function isReadyForShipping()
+    /**
+     * Dispatches OrderShipped, which emails the customer, only once.
+     *
+     * Without a tracking number it keeps the saved one. An empty one clears it.
+     */
+    public function markAsShipped(?string $trackingNumber = null): bool
     {
-        return $this->status == 'succeeded';
+        // In a single query, as the button may be pressed twice.
+        $shipped = (bool) static::whereKey($this->getKey())
+            ->where('status', OrderStatus::Succeeded)
+            ->update([
+                'status' => OrderStatus::Shipped,
+                ...($trackingNumber !== null ? ['tracking_number' => $trackingNumber ?: null] : []),
+            ]);
+
+        $this->refresh();
+
+        if ($shipped) {
+            OrderShipped::dispatch($this);
+        }
+
+        return $shipped;
     }
 }

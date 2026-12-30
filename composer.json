@@ -1,6 +1,15 @@
 {
     "name": "polar/laravel-ecommerce",
-    "description": "A Laravel package to build a simple ecommerce",
+    "description": "A small shop for Laravel apps, with Livewire and Stripe",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "stripe",
+        "ecommerce",
+        "shop",
+        "cart",
+        "checkout"
+    ],
     "homepage": "https://github.com/usepolar/laravel-ecommerce",
     "license": "MIT",
     "authors": [
@@ -11,18 +20,22 @@
         }
     ],
     "require": {
-        "php" : "^7.4|^8.0",
-        "livewire/livewire": "^2.5",
-        "stripe/stripe-php": "^7.93",
-        "symfony/intl": "^5.3"
+        "php": "^8.3",
+        "ext-intl": "*",
+        "laravel/framework": "^12.0|^13.0",
+        "livewire/flux": "^2.13",
+        "livewire/livewire": "^4.4.14",
+        "stripe/stripe-php": "^21.0",
+        "symfony/intl": "^7.0|^8.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^6.0",
-        "phpunit/phpunit": "^9.5"
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^10.0|^11.0",
+        "pestphp/pest": "^4.0|^5.0"
     },
     "autoload": {
         "psr-4": {
-            "WeAreFar\\Ecommerce\\": "src"
+            "Polar\\Ecommerce\\": "src"
         },
         "files": [
             "src/helpers.php"
@@ -31,8 +44,22 @@
     "extra": {
         "laravel": {
             "providers": [
-                "WeAreFar\\Ecommerce\\EcommerceServiceProvider"
+                "Polar\\Ecommerce\\EcommerceServiceProvider"
             ]
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Polar\\Ecommerce\\Tests\\": "tests"
+        }
+    },
+    "scripts": {
+        "test": "pest"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
     }
 }

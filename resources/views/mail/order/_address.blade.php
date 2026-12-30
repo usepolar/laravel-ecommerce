@@ -1,8 +1,13 @@
+@php($address = $order->shippingAddress)
+{{-- In HTML, not Markdown: a customer could write links in their name. --}}
+<p>
+<strong>@lang('Shipping Address')</strong><br>
 {{ $order->customer->name }}<br>
-{{ $order->shippingAddress->address_line_1 }}<br>
-@if($order->shippingAddress->address_line_2)
-  {{ $order->shippingAddress->address_line_2 }}<br>
+{{ $address->address_line_1 }}<br>
+@if ($address->address_line_2)
+{{ $address->address_line_2 }}<br>
 @endif
-{{ $order->shippingAddress->zip }} {{ $order->shippingAddress->city }}<br>
-{{ Symfony\Component\Intl\Countries::getName($order->shippingAddress->country, app()->getLocale()) }}<br>
-{{ $order->shippingAddress->phone }}
+{{ collect(["{$address->zip} {$address->city}", $address->state])->filter()->join(', ') }}<br>
+{{ Symfony\Component\Intl\Countries::getName($address->country, app()->getLocale()) }}<br>
+{{ $address->phone }}
+</p>

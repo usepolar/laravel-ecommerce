@@ -1,27 +1,30 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Http\Middleware;
+namespace Polar\Ecommerce\Http\Middleware;
 
 use Closure;
+use RuntimeException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\WebhookSignature;
 use Symfony\Component\HttpFoundation\Response;
 
 class VerifyStripeWebhookSignature
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
-     */
-    public function handle($request, Closure $next)
+    /** Without the secret, anybody could mark an order as paid. */
+    public function handle($request, Closure $next): Response
     {
+        if (! config('ecommerce.webhook.secret')) {
+            if (! app()->environment('local', 'testing')) {
+                throw new RuntimeException('Set STRIPE_WEBHOOK_SECRET to receive the Stripe webhooks.');
+            }
+
+            return $next($request);
+        }
+
         try {
             WebhookSignature::verifyHeader(
                 $request->getContent(),
-                $request->header('Stripe-Signature'),
+                (string) $request->header('Stripe-Signature'),
                 config('ecommerce.webhook.secret'),
                 config('ecommerce.webhook.tolerance')
             );

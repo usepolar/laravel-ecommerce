@@ -1,0 +1,1 @@
+<livewire:ecommerce.shopping-cart />

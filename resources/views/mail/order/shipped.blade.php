@@ -1,25 +1,22 @@
-@component('mail::message')
-# @lang('Hi :name', ['name' => $order->customer->name]),
+<x-mail::message>
+<h1>{{ __('Hi :name', ['name' => $order->customer->name]) }},</h1>
 
 @lang('Your order :code has been shipped. Below you will find the shipping information.', ['code' => $order->code])
 
-@php
-$address = $order->shippingAddress;
-@endphp
-
-@if($order->tracking_number)
-  @component('mail::panel')
-  @lang('Tracking number'): **{{ $order->tracking_number }}**
-  @endcomponent
+@if ($order->tracking_number)
+<x-mail::panel>
+@lang('Tracking number'): **{{ $order->tracking_number }}**
+</x-mail::panel>
 @endif
 
-@component('mail::panel')
-**@lang('Shipping Address')**<br>
+<x-mail::panel>
 @include('ecommerce::mail.order._address')
-@endcomponent
+</x-mail::panel>
 
-@include ('ecommerce::mail.order._table')
+@include('ecommerce::mail.order._table')
+
+@include('ecommerce::mail.order._contact')
 
 @lang('Thanks'),<br>
 {{ config('app.name') }}
-@endcomponent
+</x-mail::message>

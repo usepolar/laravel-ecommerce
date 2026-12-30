@@ -1,52 +1,31 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Notifications;
+namespace Polar\Ecommerce\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use WeAreFar\Ecommerce\Models\Order;
+use Polar\Ecommerce\Models\Order;
 
 class NewOrderNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public $order;
+    public function __construct(public Order $order) {}
 
-    /**
-     * Create a new notification instance.
-     *
-     * @return void
-     */
-    public function __construct(Order $order)
-    {
-        $this->order = $order;
-    }
-
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @param  mixed  $notifiable
-     * @return array
-     */
-    public function via($notifiable)
+    public function via($notifiable): array
     {
         return ['mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     *
-     * @param  mixed  $notifiable
-     * @return \Illuminate\Notifications\Messages\MailMessage
-     */
-    public function toMail($notifiable)
+    public function toMail($notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('New order'))
+            ->subject(__('New order :code', ['code' => $this->order->code]))
+            ->replyTo($this->order->customer->email, $this->order->customer->name)
             ->markdown('ecommerce::mail.order.new', [
-                'order' => $this->order
+                'order' => $this->order,
             ]);
     }
 }

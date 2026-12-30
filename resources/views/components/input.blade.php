@@ -1,3 +1,3 @@
 @props(['required' => false, 'disabled' => false])
 
-<input {{ $disabled ? 'disabled' : '' }} {{ $required ? 'required' : '' }} {!! $attributes->merge(['class' => 'rounded-sm border-gray-300 focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50']) !!}>
+<input @error($attributes->get('id')) aria-invalid="true" aria-describedby="{{ $attributes->get('id') }}-error" @enderror {{ $disabled ? 'disabled' : '' }} {{ $required ? 'required' : '' }} {!! $attributes->merge(['class' => 'rounded-xs border border-gray-300 bg-white px-3 py-2 aria-[invalid=true]:border-red-700']) !!}>

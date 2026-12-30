@@ -1,15 +1,15 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Models;
+namespace Polar\Ecommerce\Models;
 
 use Illuminate\Contracts\Translation\HasLocalePreference;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Notifications\Notifiable;
 
 class Customer extends Model implements HasLocalePreference
 {
-    use Notifiable, HasFactory;
+    use Notifiable;
 
     protected $fillable = [
         'email',
@@ -17,12 +17,13 @@ class Customer extends Model implements HasLocalePreference
         'locale',
     ];
 
-    public function preferredLocale()
+    public function preferredLocale(): string
     {
         return $this->locale;
     }
 
-    public function orders()
+    /** @return MorphOne<Order, $this> */
+    public function order(): MorphOne
     {
         return $this->morphOne(Order::class, 'customer');
     }

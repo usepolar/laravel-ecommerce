@@ -1,44 +1,127 @@
 <?php
 
+use App\Models\Product;
+
 return [
-    /*
-     * The fully qualified class name of the order item model.
-     */
-    'order_item_model' => App\Models\Product::class,
 
     /*
-     * The fully qualified class name of the order item nova resource.
-     */
-    'order_item_nova_resource' => App\Nova\Product::class,
+    |--------------------------------------------------------------------------
+    | Product Model
+    |--------------------------------------------------------------------------
+    |
+    | The model of the products that you sell. It has to implement the
+    | Product interface of the package, and to use the HasOrders trait.
+    |
+    */
+
+    'product_model' => Product::class,
 
     /*
-     * The value from which stock is considered low.
-     */
-    'low_stock_threshold' => 10,
+    |--------------------------------------------------------------------------
+    | Currency
+    |--------------------------------------------------------------------------
+    |
+    | The currency of the prices, as a code of three letters. The orders
+    | don't keep theirs, so choose it before you sell the first product.
+    |
+    */
 
-    /**
-     * Route prefix
-     */
-    'prefix' => '',
-
-    /*
-     * Route middleware
-     */
-    'middleware' => ['web'],
+    'currency' => env('SHOP_CURRENCY', 'EUR'),
 
     /*
-     * The name of the route of the shop
-     */
-    'shop_route' => 'shop',
+    |--------------------------------------------------------------------------
+    | Countries
+    |--------------------------------------------------------------------------
+    |
+    | The codes of the countries that you ship to, such as ['ES', 'FR'].
+    | Leave it empty to ship to all of them.
+    |
+    */
+
+    'countries' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Low Stock Threshold
+    |--------------------------------------------------------------------------
+    |
+    | A product has low stock when it has this many units left, or fewer.
+    |
+    */
+
+    'low_stock_threshold' => env('SHOP_LOW_STOCK_THRESHOLD', 10),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Shop Path
+    |--------------------------------------------------------------------------
+    |
+    | The page with the products, where the cart and the checkout send the
+    | customers to continue shopping.
+    |
+    */
+
+    'shop_path' => '/',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contact Email
+    |--------------------------------------------------------------------------
+    |
+    | The address shown to the customers who need help with their order.
+    |
+    */
+
+    'contact_email' => env('SHOP_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Checkout
+    |--------------------------------------------------------------------------
+    |
+    | The prefix is for the URL of the checkout and of the Stripe webhook.
+    |
+    | The middleware is for what your shop needs, such as auth to sell only to
+    | your users. Keep web: the cart is in the session. Livewire only runs
+    | yours when the page opens: for its buttons too, use
+    | Livewire::addPersistentMiddleware().
+    |
+    | The checkout links to your privacy policy and to your conditions of
+    | sale, with the returns, when you set their URLs.
+    |
+    */
+
+    'checkout' => [
+        'prefix' => '',
+        'middleware' => ['web'],
+        'privacy_url' => null,
+        'terms_url' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Orders
+    |--------------------------------------------------------------------------
+    |
+    | The URL and the middleware of the pages to manage the orders. The gate
+    | manage-shop says who can open them. The email gets a message with each
+    | new order: for more than one address, separate them with commas.
+    |
+    */
+
+    'orders' => [
+        'path' => 'admin/orders',
+        'middleware' => ['web', 'auth'],
+        'email' => env('SHOP_ORDERS_EMAIL'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
     | Stripe Keys
     |--------------------------------------------------------------------------
     |
-    | The Stripe publishable key and secret key give you access to Stripe's
-    | API. The "publishable" key is typically used when interacting with
-    | Stripe.js while the "secret" key accesses private API endpoints.
+    | The publishable key is for the page of the checkout, and the secret one
+    | for the server.
     |
     */
 
@@ -48,12 +131,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Stripe Webhooks
+    | Stripe Webhook
     |--------------------------------------------------------------------------
     |
-    | Your Stripe webhook secret is used to prevent unauthorized requests to
-    | your Stripe webhook handling controllers. The tolerance setting will
-    | check the drift between the current time and the signed request's.
+    | The secret that signs the webhook, so that nobody else can mark an order
+    | as paid. You find it in the Stripe Dashboard. The tolerance is how old
+    | an event can be, in seconds.
     |
     */
 
@@ -62,9 +145,17 @@ return [
         'tolerance' => env('STRIPE_WEBHOOK_TOLERANCE', 300),
     ],
 
-    'admin_email' => explode(',', env('ADMIN_EMAIL')),
+    /*
+    |--------------------------------------------------------------------------
+    | Stripe Fallback Locales
+    |--------------------------------------------------------------------------
+    |
+    | Stripe writes the errors of the card, in English if it doesn't have the
+    | language of the page. To use another one, such as Spanish in Catalan
+    | pages: ['ca' => 'es'].
+    |
+    */
 
-    // TODO: This ain't working... we need this to be translatable
-    // Should take another aproach here I guess...
-    'countries' => Symfony\Component\Intl\Countries::getNames(app()->getLocale()),
+    'stripe_fallback_locales' => [],
+
 ];

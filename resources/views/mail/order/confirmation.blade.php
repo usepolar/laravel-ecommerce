@@ -1,24 +1,20 @@
-@component('mail::message')
-# @lang('Hi :name', ['name' => $order->customer->name]),
+<x-mail::message>
+<h1>{{ __('Hi :name', ['name' => $order->customer->name]) }},</h1>
 
-@lang('Thank you for your order. The payment has been confirmed and your order has been processed.')
+@lang('Thank you for your order. We have received the payment and are preparing it.')
 
-@php
-$address = $order->shippingAddress;
-@endphp
-
-@component('mail::panel')
+<x-mail::panel>
 @lang('Order code'): **{{ $order->code }}**
-@endcomponent
+</x-mail::panel>
 
-
-@component('mail::panel')
-**@lang('Shipping Address')**<br>
+<x-mail::panel>
 @include('ecommerce::mail.order._address')
-@endcomponent
+</x-mail::panel>
 
-@include ('ecommerce::mail.order._table')
+@include('ecommerce::mail.order._table')
+
+@include('ecommerce::mail.order._contact')
 
 @lang('Thanks'),<br>
 {{ config('app.name') }}
-@endcomponent
+</x-mail::message>

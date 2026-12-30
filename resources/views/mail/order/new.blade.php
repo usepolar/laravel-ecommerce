@@ -1,31 +1,32 @@
-@component('mail::message')
+<x-mail::message>
 # @lang('Hello!')
 
-@lang('You received a new order from :name for :total. Please remember to change the status of the order sent when you have delivered it to the courier service.',
-    [
-        'name' => $order->customer->name,
-        'total' => money($order->total)
-    ]
-)
+<p>{{ __('You have a new order from :name for :total. Remember to mark it as shipped when you hand it to the courier.', [
+    'name' => $order->customer->name,
+    'total' => format_price($order->total),
+]) }}</p>
 
-@component('mail::panel')
+<x-mail::panel>
 @lang('Code'): **{{ $order->code }}**<br>
-@lang('Total'): **{{ money($order->total) }}**<br>
-@lang('Status'): **{{ $order->status }}**<br>
-@lang('Date'): **{{ $order->created_at->format(('d-m-Y H:i')) }}**<br>
-@endcomponent
+@lang('Total'): **{{ format_price($order->total) }}**<br>
+@lang('Date'): **{{ $order->date()->format('d-m-Y H:i') }}**
+</x-mail::panel>
 
-@include ('ecommerce::mail.order._table')
+@include('ecommerce::mail.order._table')
 
-@component('mail::panel')
-**@lang('Shipping Address')**<br>
+<x-mail::panel>
 @include('ecommerce::mail.order._address')
-@endcomponent
+<p><a href="mailto:{{ $order->customer->email }}">{{ $order->customer->email }}</a></p>
+</x-mail::panel>
 
-@component('mail::button', ['url' => url(config('nova.path') . "/resources/orders/{$order->id}")])
-@lang('Manage order')
-@endcomponent
+<x-mail::button :url="URL::signedRoute('ecommerce.orders.ship', $order)">
+@lang('Mark as shipped')
+</x-mail::button>
+
+@if (Gate::has('manage-shop'))
+<p style="text-align: center"><a href="{{ route('ecommerce.orders.show', $order) }}">@lang('Manage order')</a></p>
+@endif
 
 @lang('Regards'),<br>
 {{ config('app.name') }}
-@endcomponent
+</x-mail::message>

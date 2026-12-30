@@ -1,102 +1,85 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Http\Controllers;
+namespace Polar\Ecommerce\Http\Controllers;
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Stripe\Event as StripeEvent;
-use Stripe\Stripe;
-use Symfony\Component\HttpFoundation\Response;
-use WeAreFar\Ecommerce\Events\OrderSucceeded;
-use WeAreFar\Ecommerce\Http\Middleware\VerifyStripeWebhookSignature;
-use WeAreFar\Ecommerce\Models\Payment;
+use Illuminate\Http\Response;
+use Polar\Ecommerce\Models\Payment;
+use Stripe\Event;
+use Stripe\Exception\ExceptionInterface;
+use Stripe\PaymentIntent;
+use Stripe\StripeClient;
 
-class StripeWebhookController extends Controller
+class StripeWebhookController
 {
-    public function __construct()
+    public function __invoke(Request $request): Response
     {
-        if (config('ecommerce.webhook.secret')) {
-            $this->middleware(VerifyStripeWebhookSignature::class);
-        }
+        $event = Event::constructFrom((array) json_decode($request->getContent(), true));
+
+        match ($event->type ?? null) {
+            'payment_intent.succeeded' => $this->succeeded($event->data->object),
+            'payment_intent.payment_failed' => $this->failed($event->data->object),
+            default => null,
+        };
+
+        return new Response('Webhook handled');
     }
 
-    public function __invoke(Request $request)
+    private function succeeded(PaymentIntent $paymentIntent): void
     {
-        Stripe::setApiKey(config('ecommerce.secret'));
+        $payment = Payment::firstWhere('stripe_id', $paymentIntent->id);
 
-        $payload = $request->getContent();
-
-        try {
-            $event = StripeEvent::constructFrom(
-                json_decode($payload, true)
-            );
-        } catch (\UnexpectedValueException $e) {
-            abort(400);
+        if (! $payment) {
+            return;
         }
 
-        $method = 'handle' . Str::studly(str_replace('.', '_', $event->type));
-
-        if (method_exists($this, $method)) {
-            return $this->{$method}($event->data->object);
-        }
-
-        return $this->missingMethod();
-    }
-
-    public function handlePaymentIntentSucceeded($paymentIntent)
-    {
-        try {
-            $payment = Payment::where('stripe_id', $paymentIntent->id)->firstOrFail();
-        } catch (ModelNotFoundException $e) {
-            return new Response('Error: Payment not found.', 200);
-        }
+        // Before asking for the card, as Stripe may take long to answer.
+        $payment->order->markAsPaid();
 
         $payment->update([
             'status' => $paymentIntent->status,
-            'card_brand' => $paymentIntent->charges->data[0]->payment_method_details->card->brand ?? null,
-            'card_last_four' => $paymentIntent->charges->data[0]->payment_method_details->card->last4 ?? null,
-            'stripe_error_message' => $paymentIntent->charges->data[0]->failure_message ?? null,
+            'stripe_error_message' => null,
+            ...$this->card($paymentIntent),
         ]);
-
-        if ($payment->order->status == 'succeeded') {
-            return new Response('Warning: Order already handled.', 200);
-        }
-
-        $payment->order->update(['status' => 'succeeded']);
-
-        event(new OrderSucceeded($payment->order));
-
-        return $this->successMethod();
     }
 
-    public function handlePaymentIntentPaymentFailed($paymentIntent)
+    private function failed(PaymentIntent $paymentIntent): void
     {
-        try {
-            $payment = Payment::where('stripe_id', $paymentIntent->id)->firstOrFail();
-        } catch (ModelNotFoundException $e) {
-            return new Response('Error: Payment not found.', 200);
+        $payment = Payment::firstWhere('stripe_id', $paymentIntent->id);
+
+        // The event may arrive after the payment.
+        if (! $payment?->order->markAsFailed()) {
+            return;
         }
+
+        $error = $paymentIntent->last_payment_error ?? null;
 
         $payment->update([
             'status' => $paymentIntent->status,
-            'card_brand' => $paymentIntent->charges->data[0]->payment_method_details->card->brand ?? null,
-            'card_last_four' => $paymentIntent->charges->data[0]->payment_method_details->card->last4 ?? null,
-            'stripe_error_message' => $paymentIntent->charges->data[0]->failure_message,
+            'card_brand' => $error->payment_method->card->brand ?? null,
+            'card_last_four' => $error->payment_method->card->last4 ?? null,
+            'stripe_error_message' => $error->message ?? null,
         ]);
-
-        $payment->order->update(['status' => 'failed']);
-
-        return $this->successMethod();
     }
 
-    public function successMethod()
+    /** Stripe only sends the id of the card. The order doesn't depend on it. */
+    private function card(PaymentIntent $paymentIntent): array
     {
-        return new Response('Webhook handled', 200);
-    }
+        if (! isset($paymentIntent->payment_method)) {
+            return [];
+        }
 
-    public function missingMethod()
-    {
-        abort(400);
+        try {
+            $method = (new StripeClient(config('ecommerce.secret')))->paymentMethods->retrieve($paymentIntent->payment_method);
+        } catch (ExceptionInterface $exception) {
+            report($exception);
+
+            return [];
+        }
+
+        return [
+            'card_brand' => $method->card->brand ?? null,
+            'card_last_four' => $method->card->last4 ?? null,
+        ];
     }
 }

@@ -1,21 +1,15 @@
 <?php
 
-namespace WeAreFar\Ecommerce\Listeners;
+namespace Polar\Ecommerce\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
-use WeAreFar\Ecommerce\Events\OrderShipped;
-use WeAreFar\Ecommerce\Notifications\OrderShippedNotification;
+use Polar\Ecommerce\Events\OrderShipped;
+use Polar\Ecommerce\Notifications\OrderShippedNotification;
 
-class SendOrderShippedNotification implements ShouldQueue
+/** Queued by the notification. If it fails, the order goes on. */
+class SendOrderShippedNotification
 {
-    /**
-     * Handle the event.
-     *
-     * @param  object  $event
-     * @return void
-     */
-    public function handle(OrderShipped $event)
+    public function handle(OrderShipped $event): void
     {
-        $event->order->customer->notify(new OrderShippedNotification($event->order));
+        rescue(fn () => $event->order->customer->notify(new OrderShippedNotification($event->order)));
     }
 }
