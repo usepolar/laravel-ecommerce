@@ -132,7 +132,7 @@ it('does not keep the shipping data in the session', function () {
 
 it('ships to all the countries by default', function () {
     Livewire::test(CheckoutShipping::class)
-        ->assertSet('country', null)
+        ->assertSetStrict('country', '')
         ->assertSee('Spain')
         ->assertSee('Japan');
 });

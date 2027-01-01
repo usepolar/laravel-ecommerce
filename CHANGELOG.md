@@ -14,6 +14,7 @@ To update an app, see the [upgrade guide](UPGRADE.md): your privacy policy has t
 ### Fixed
 
 - The checkout no longer shows the email and the address of a payment that was started before, which somebody else could see on a shared computer.
+- The checkout showed the first country as chosen, but asked for it when paying.
 
 ## 0.2.0
 

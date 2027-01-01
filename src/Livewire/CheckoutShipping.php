@@ -44,7 +44,8 @@ class CheckoutShipping extends Component
     {
         $countries = array_keys($this->countries());
 
-        $this->country = count($countries) === 1 ? $countries[0] : null;
+        // Not null: the browser would show the first country as chosen.
+        $this->country = count($countries) === 1 ? $countries[0] : '';
     }
 
     /** The secret of the payment, that Stripe needs to charge it. */
