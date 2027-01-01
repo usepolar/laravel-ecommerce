@@ -1,8 +1,15 @@
-{{-- Hidden until Stripe says that this device has a wallet. --}}
-<section id="express-checkout" class="mb-10" hidden>
+{{-- Here from the start: the form does not move. Hidden without wallets. --}}
+<section id="express-checkout" class="mb-10">
   <h2 class="mb-4 text-sm text-center text-gray-600">@lang('Express checkout')</h2>
 
-  <div id="express-checkout-element"></div>
+  <div class="relative h-11">
+    <div id="express-loading" aria-hidden="true" class="absolute inset-0 grid grid-cols-2 gap-2 animate-pulse">
+      <div class="rounded bg-gray-300"></div>
+      <div class="rounded bg-gray-300"></div>
+    </div>
+    {{-- Higher: Stripe leaves 4px around the buttons. --}}
+    <div id="express-checkout-element" class="relative -top-1"></div>
+  </div>
   <p id="express-error" role="alert" class="mt-2 text-sm text-red-700"></p>
 
   <x-ecommerce::checkout.terms class="mt-3 text-center" />

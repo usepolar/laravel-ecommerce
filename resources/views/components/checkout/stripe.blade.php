@@ -12,11 +12,13 @@
   const cardError = document.getElementById('card-error');
   const expressError = document.getElementById('express-error');
   const component = name => Livewire.getByName(name)[0];
+  const hideExpress = () => document.getElementById('express-checkout').hidden = true;
 
   // Before Stripe: if it fails, the browser would send the data in the URL.
   form.addEventListener('submit', event => event.preventDefault());
 
   if (! window.Stripe) {
+    hideExpress();
     form.addEventListener('submit', () => showError(cardError, errorText));
 
     return;
@@ -138,12 +140,20 @@
     shippingRates: [{ id: 'shipping', displayName: @js(__('Shipping')), amount: {{ $order->adjustments_total }} }],
     // Only the logo: Stripe has no Catalan for the text.
     buttonType: { googlePay: 'plain' },
-    paymentMethods: { amazonPay: 'never', klarna: 'never', link: 'never', paypal: 'never' },
+    // Always, also without a card saved: the space for them is already there.
+    paymentMethods: { applePay: 'always', googlePay: 'always', amazonPay: 'never', klarna: 'never', link: 'never', paypal: 'never' },
+    // In one row, as high as its space.
+    buttonHeight: 44,
+    layout: { maxColumns: 2, overflow: 'never' },
   });
 
   express.on('ready', ({ availablePaymentMethods }) => {
-    document.getElementById('express-checkout').hidden = ! availablePaymentMethods;
+    document.getElementById('express-loading').hidden = true;
+
+    if (! availablePaymentMethods) hideExpress();
   });
+
+  express.on('loaderror', hideExpress);
 
   express.on('confirm', event => {
     if (paying) {

@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-ecommerce` will be documented in this file.
 
+## 0.2.2
+
+### Changed
+
+- The checkout always shows Apple Pay and Google Pay in the browsers that support them, also to customers without a card saved there. Apple Pay on a computer, outside Safari, is paid with an iPhone.
+- The space for their buttons is there from the start, so the form no longer moves when they appear.
+
 ## 0.2.1
 
 To update an app, see the [upgrade guide](UPGRADE.md): your privacy policy has to mention the new cookie.
