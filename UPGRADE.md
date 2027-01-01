@@ -1,5 +1,18 @@
 # Upgrade guide
 
+## From 0.2.0 to 0.2.1
+
+Nothing has to change in your code, but update your privacy policy, and your cookie policy if you have one:
+
+- The cart is in a cookie, `ecommerce_cart`, for 30 days since the last visit to a page with the cart or the checkout. It has the number of the order, encrypted.
+- What the customer writes in the checkout is in the `sessionStorage` of their browser, as `ecommerce_checkout`, until they pay or close the tab.
+
+To keep the carts for more or fewer days, add `'cart_lifetime' => 30` to `config/ecommerce.php`.
+
+The carts that are open when you update are lost.
+
+Logging out no longer empties the cart. If your customers log in and share a computer, call `Cart::forget()` when they log out.
+
 ## From 0.1 to 0.2
 
 Update your app first to PHP 8.3, Laravel 12 or 13, Livewire 4 and Tailwind CSS 4. Then change the version, and read the [README](README.md) again: the installation is different.

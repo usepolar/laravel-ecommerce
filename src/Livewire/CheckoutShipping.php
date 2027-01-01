@@ -22,8 +22,6 @@ use Symfony\Component\Intl\Countries;
 
 class CheckoutShipping extends Component
 {
-    private const ADDRESS = ['name', 'address_line_1', 'address_line_2', 'zip', 'city', 'state', 'country', 'phone'];
-
     public $name;
 
     public $email;
@@ -44,30 +42,9 @@ class CheckoutShipping extends Component
 
     public function mount(): void
     {
-        $order = Cart::current()->order;
-
-        // The customer comes back: what they sent, and what they only wrote.
-        $this->fill([
-            ...$order->shippingAddress?->only(self::ADDRESS) ?? [],
-            ...$order->customer?->only('email') ?? [],
-            ...session("checkout.{$order->id}", []),
-        ]);
-
         $countries = array_keys($this->countries());
 
-        if (! in_array($this->country, $countries, true)) {
-            $this->country = count($countries) === 1 ? $countries[0] : null;
-        }
-    }
-
-    /** Remembers each field, in case the customer leaves before sending them. */
-    public function updated(string $property, mixed $value): void
-    {
-        $this->resetErrorBag($property);
-
-        if (in_array($property, ['email', ...self::ADDRESS], true) && is_string($value) && $id = Cart::current()->order->id) {
-            session(["checkout.{$id}.{$property}" => $value]);
-        }
+        $this->country = count($countries) === 1 ? $countries[0] : null;
     }
 
     /** The secret of the payment, that Stripe needs to charge it. */
@@ -136,8 +113,6 @@ class CheckoutShipping extends Component
 
             return null;
         }
-
-        session()->forget("checkout.{$cart->order->id}");
 
         return $paymentIntent->client_secret;
     }

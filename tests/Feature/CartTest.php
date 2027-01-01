@@ -1,8 +1,10 @@
 <?php
 
+use Illuminate\Support\Facades\Cookie;
 use Livewire\Livewire;
 use Polar\Ecommerce\Cart;
 use Polar\Ecommerce\Enums\OrderStatus;
+use Polar\Ecommerce\Livewire\CheckoutReview;
 use Polar\Ecommerce\Livewire\ShoppingCart;
 use Polar\Ecommerce\Models\Order;
 use Polar\Ecommerce\Models\OrderItem;
@@ -26,7 +28,7 @@ it('adds, changes and removes products', function () {
 
     $order = Order::sole();
     expect($order)->status->toBe(OrderStatus::Cart)->total->toBe(3600)
-        ->and(session('cart'))->toBe($order->id);
+        ->and(Cart::current()->order->id)->toBe($order->id);
 
     $cart->call('decrement', $product->id)
         ->assertDispatched('update-cart-count', count: 1)
@@ -230,8 +232,38 @@ it('starts again once the order is paid', function () {
     expect(Order::count())->toBe(1);
 
     $cart->call('add', $product->id);
-    expect(session('cart'))->not->toBe($paid->id)
+    expect(Cart::current()->order->id)->not->toBe($paid->id)
         ->and($paid->refresh())->status->toBe(OrderStatus::Succeeded)->total->toBe(1800);
+});
+
+it('keeps the cart in an encrypted cookie, renewed with each visit', function () {
+    $this->freezeSecond();
+    config(['ecommerce.cart_lifetime' => 7]);
+    $id = (string) createOrder(createProduct(), OrderStatus::Cart)->id;
+
+    $response = $this->withCookie(Cart::COOKIE, $id)->get(route('ecommerce.checkout'))
+        ->assertSee('Tassa')
+        ->assertCookie(Cart::COOKIE, $id);
+
+    expect($response->getCookie(Cart::COOKIE, decrypt: false))
+        ->getValue()->not->toBe($id)
+        ->getExpiresTime()->toBe(now()->addDays(7)->getTimestamp());
+});
+
+it('creates a single order when it changes twice in a request', function () {
+    Cart::current()->add(createProduct());
+    Cart::current()->add(createProduct(['name' => 'Plat']));
+
+    expect(Order::sole()->items)->toHaveCount(2);
+});
+
+it('forgets the cart once it is paid', function () {
+    $order = createCart(createProduct());
+
+    Livewire::test(CheckoutReview::class, ['order' => $order])->call('clearCart');
+
+    expect(Cookie::queued(Cart::COOKIE)->isCleared())->toBeTrue()
+        ->and(Cart::current()->order->exists)->toBeFalse();
 });
 
 it('is empty after paying', function () {

@@ -69,6 +69,7 @@ it('validates the shipping data', function () {
         ->call('submit')
         ->assertHasErrors(['email', 'name', 'address_line_1', 'zip', 'city', 'state', 'phone'])
         ->set('name', 'Mercè Rodoreda')
+        ->call('submit')
         ->assertHasNoErrors('name')
         ->assertHasErrors('email');
 });
@@ -99,28 +100,34 @@ it('saves the shipping data in a single line', function () {
         ->and($order->shippingAddress->refresh()->address_line_1)->toBe('Evil # Evil');
 });
 
-it('remembers the shipping data when the customer comes back', function () {
-    createCart(createProduct());
-    $data = shippingData(['city' => 'Lisboa', 'country' => 'PT']);
-
+it('does not show the shipping data to whoever opens the cart later', function () {
+    $order = createCart(createProduct());
+    $data = shippingData(['country' => 'PT']);
     submitShipping($data)->assertHasNoErrors();
+
+    expect($order->refresh()->status)->toBe(OrderStatus::Draft)
+        ->and($order->customer->email)->toBe($data['email']);
+
+    $page = $this->get(route('ecommerce.checkout'))->assertOk();
+
+    foreach (['email', 'name', 'address_line_1', 'zip', 'phone'] as $field) {
+        $page->assertDontSee($data[$field]);
+    }
 
     $checkout = Livewire::test(CheckoutShipping::class);
 
-    foreach ($data as $field => $value) {
-        $checkout->assertSet($field, $value);
+    foreach (array_keys($data) as $field) {
+        $checkout->assertSet($field, null);
     }
 });
 
-it('remembers what the customer wrote without sending it', function () {
+it('does not keep the shipping data in the session', function () {
     createCart(createProduct());
 
-    Livewire::test(CheckoutShipping::class)->set('city', 'Porto');
-    Livewire::test(CheckoutShipping::class)->assertSet('city', 'Porto');
+    submitShipping(['email' => 'no-es-un-correu'])->assertHasErrors('email');
+    submitShipping()->assertHasNoErrors();
 
-    // Another cart starts empty.
-    session()->forget('cart');
-    Livewire::test(CheckoutShipping::class)->assertSet('city', null);
+    expect(json_encode(session()->all()))->not->toContain('Rodoreda')->not->toContain('no-es-un-correu');
 });
 
 it('ships to all the countries by default', function () {
@@ -166,14 +173,10 @@ it('accepts the address of a wallet', function () {
 
     expect($order->shippingAddress->refresh())->address_line_2->toBe('Flat 2')->city->toBe('Galway')->country->toBe('IE');
 
-    // If that payment fails, the form keeps the second line.
+    // If that payment fails, the form sends its own address.
     submitShipping()->assertHasNoErrors();
 
-    expect($order->shippingAddress->refresh())->city->toBe('Barcelona')->address_line_2->toBe('Flat 2');
-
-    submitShipping(['address_line_2' => ''])->assertHasNoErrors();
-
-    expect($order->shippingAddress->refresh()->address_line_2)->toBeEmpty();
+    expect($order->shippingAddress->refresh())->city->toBe('Barcelona')->address_line_2->toBeEmpty();
 });
 
 it('accepts the address of a wallet without a city', function () {

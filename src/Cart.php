@@ -4,6 +4,7 @@ namespace Polar\Ecommerce;
 
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Polar\Ecommerce\Contracts\Product;
 use Polar\Ecommerce\Enums\OrderStatus;
@@ -20,23 +21,44 @@ class Cart
     /** Of each product, also with unlimited stock: the totals have a limit. */
     public const MAX_QUANTITY = 999;
 
+    /** Has the id of the order, encrypted by the web middleware of Laravel. */
+    public const COOKIE = 'ecommerce_cart';
+
     public function __construct(public readonly Order $order) {}
 
-    /** The cart of the session, or a new one if it is already paid. */
+    /** The cart of this browser, or a new one if it is already paid. */
     public static function current(): self
     {
         $cart = new self(Order::with('items')
             ->whereNotIn('status', OrderStatus::paid())
-            ->findOrNew(session('cart')));
+            ->findOrNew(self::currentId()));
 
         $cart->refresh();
+
+        if ($cart->order->exists) {
+            $cart->remember();
+        }
 
         return $cart;
     }
 
     public static function forget(): void
     {
-        session()->forget('cart');
+        Cookie::expire(self::COOKIE);
+    }
+
+    private static function currentId(): ?string
+    {
+        // Set or expired in this request: the browser doesn't have it yet.
+        return Cookie::hasQueued(self::COOKIE)
+            ? Cookie::queued(self::COOKIE)->getValue()
+            : request()->cookie(self::COOKIE);
+    }
+
+    /** The days start again with each visit. */
+    private function remember(): void
+    {
+        Cookie::queue(self::COOKIE, (string) $this->order->getKey(), config('ecommerce.cart_lifetime') * 24 * 60);
     }
 
     public function isEmpty(): bool
@@ -79,7 +101,7 @@ class Cart
         if (! $this->order->exists) {
             $this->order->save();
 
-            session()->put('cart', $this->order->id);
+            $this->remember();
         }
 
         $this->change(fn () => $this->saveItems([OrderItem::attributesFor($this->order, $product, $quantity)]));

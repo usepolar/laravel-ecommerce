@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -47,7 +48,7 @@ function createCart(Product $product, OrderStatus $status = OrderStatus::Cart): 
 {
     $order = createOrder($product, $status);
 
-    session(['cart' => $order->id]);
+    Cookie::queue(Cart::COOKIE, (string) $order->id);
 
     return $order;
 }

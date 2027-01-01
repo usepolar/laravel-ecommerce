@@ -2,6 +2,19 @@
 
 All notable changes to `laravel-ecommerce` will be documented in this file.
 
+## 0.2.1
+
+To update an app, see the [upgrade guide](UPGRADE.md): your privacy policy has to mention the new cookie.
+
+### Changed
+
+- The cart is kept for 30 days since the last visit, in its own encrypted cookie, and no longer depends on the session. Change the days with `cart_lifetime` in the config.
+- What the customer writes in the checkout stays in their browser until they pay, and is forgotten when they close the tab.
+
+### Fixed
+
+- The checkout no longer shows the email and the address of a payment that was started before, which somebody else could see on a shared computer.
+
 ## 0.2.0
 
 Almost everything has changed. To update an app, follow the [upgrade guide](UPGRADE.md).

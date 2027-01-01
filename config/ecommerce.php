@@ -76,14 +76,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cart Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | How many days a cart is kept since the last visit. It is in a cookie,
+    | ecommerce_cart: say so in your privacy policy.
+    |
+    */
+
+    'cart_lifetime' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
     | Checkout
     |--------------------------------------------------------------------------
     |
     | The prefix is for the URL of the checkout and of the Stripe webhook.
     |
     | The middleware is for what your shop needs, such as auth to sell only to
-    | your users. Keep web: the cart is in the session. Livewire only runs
-    | yours when the page opens: for its buttons too, use
+    | your users. Keep web: it encrypts the cookie of the cart. Livewire only
+    | runs yours when the page opens: for its buttons too, use
     | Livewire::addPersistentMiddleware().
     |
     | The checkout links to your privacy policy and to your conditions of

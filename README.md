@@ -137,7 +137,7 @@ And set your model in `config/ecommerce.php`, if it is not `App\Models\Product`:
 'product_model' => App\Models\Book::class,
 ```
 
-Set also `checkout.privacy_url` and `checkout.terms_url`, the pages with your privacy policy and your conditions of sale: the checkout links to them.
+Set also `checkout.privacy_url` and `checkout.terms_url`, the pages with your privacy policy and your conditions of sale: the checkout links to them. The privacy policy has to mention the cookie of the cart, `ecommerce_cart`, which lasts 30 days since the last visit, and the `sessionStorage` of the browser, which keeps what the customer writes in the checkout until they pay or close the tab.
 
 There you can also change the countries you ship to, the page of the shop and the URLs, among others.
 
@@ -252,7 +252,7 @@ The feature tests use Stripe, and are skipped without a key. Copy `phpunit.xml.d
 
 ## Upgrading
 
-To update from 0.1, follow the [upgrade guide](UPGRADE.md).
+To update, follow the [upgrade guide](UPGRADE.md).
 
 ## Changelog
 
