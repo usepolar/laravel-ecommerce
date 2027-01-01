@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-ecommerce` will be documented in this file.
 
+## 0.2.4
+
+### Added
+
+- The payments in Stripe have the id and the code of the order and the email of the customer as metadata (`order_id`, `code` and `email`), to find them there and in its reports.
+
 ## 0.2.3
 
 ### Fixed

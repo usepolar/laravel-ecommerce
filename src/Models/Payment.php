@@ -23,10 +23,18 @@ class Payment extends Model
     /** Creates the payment of the order in Stripe, or updates the one it has. */
     public static function start(Order $order): PaymentIntent
     {
-        $paymentIntent = $order->payment?->updateInStripe($order->total) ?? self::paymentIntents()->create([
+        // To find the payment in Stripe, and for its reports.
+        $metadata = [
+            'order_id' => $order->id,
+            'code' => $order->code,
+            'email' => $order->customer->email,
+        ];
+
+        $paymentIntent = $order->payment?->updateInStripe($order->total, ['metadata' => $metadata]) ?? self::paymentIntents()->create([
             'amount' => $order->total,
             'currency' => strtolower(config('ecommerce.currency')),
             'description' => "Order {$order->code}",
+            'metadata' => $metadata,
             // The ones enabled in Stripe, without leaving the checkout.
             'automatic_payment_methods' => ['enabled' => true, 'allow_redirects' => 'never'],
         ]);
@@ -54,12 +62,12 @@ class Payment extends Model
     }
 
     /** If Stripe has it cancelled, or doesn't know it, deletes it: returns null. */
-    private function updateInStripe(int $amount): ?PaymentIntent
+    private function updateInStripe(int $amount, array $values = []): ?PaymentIntent
     {
         try {
             return $amount === 0 ?
                 self::paymentIntents()->cancel($this->stripe_id) :
-                self::paymentIntents()->update($this->stripe_id, ['amount' => $amount]);
+                self::paymentIntents()->update($this->stripe_id, ['amount' => $amount, ...$values]);
         } catch (InvalidRequestException $exception) {
             $isMissing = $exception->getStripeCode() === ErrorObject::CODE_RESOURCE_MISSING;
             $isCanceled = $exception->getError()?->payment_intent?->status === PaymentIntent::STATUS_CANCELED;

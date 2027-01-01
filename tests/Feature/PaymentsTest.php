@@ -54,6 +54,18 @@ it('starts the payment with the total of the order', function () {
         ->and($this->order->payment->amount)->toBe(1800);
 });
 
+it('has the order and the customer in the metadata of the payment', function () {
+    $metadata = ['order_id' => (string) $this->order->id, 'code' => $this->order->code];
+
+    expect(paymentIntent()->metadata->toArray())->toEqual([...$metadata, 'email' => 'merce@example.com']);
+
+    // The customer corrects the email, and then changes the cart.
+    submitShipping(['email' => 'altre@example.com'])->assertHasNoErrors();
+    $this->cart->call('increment', $this->product->id);
+
+    expect(paymentIntent()->metadata->toArray())->toEqual([...$metadata, 'email' => 'altre@example.com']);
+});
+
 it('starts the payment in the currency of the config', function () {
     config(['ecommerce.currency' => 'GBP']);
     $order = createCart($this->product);
