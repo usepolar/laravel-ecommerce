@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-ecommerce` will be documented in this file.
 
+## 0.2.3
+
+### Fixed
+
+- Firefox left a black outline around the buttons of Apple Pay and Google Pay after closing the window of Apple Pay.
+
 ## 0.2.2
 
 ### Changed

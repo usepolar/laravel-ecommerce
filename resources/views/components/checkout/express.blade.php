@@ -7,8 +7,8 @@
       <div class="rounded bg-gray-300"></div>
       <div class="rounded bg-gray-300"></div>
     </div>
-    {{-- Higher: Stripe leaves 4px around the buttons. --}}
-    <div id="express-checkout-element" class="relative -top-1"></div>
+    {{-- Higher: Stripe leaves 4px around the buttons, that have their own focus. --}}
+    <div id="express-checkout-element" class="relative -top-1 [&_iframe]:outline-none!"></div>
   </div>
   <p id="express-error" role="alert" class="mt-2 text-sm text-red-700"></p>
 

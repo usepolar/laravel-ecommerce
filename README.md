@@ -74,7 +74,7 @@ stripe listen --forward-to your-site.test/stripe/webhook
 
 ### Apple Pay and Google Pay
 
-The checkout shows their buttons above the form, to the customers who have them. In the Stripe Dashboard, enable both in the payment methods and add your domain to the payment method domains, in test and in live. The site needs HTTPS.
+The checkout shows their buttons above the form, in the browsers that support them. In the Stripe Dashboard, enable both in the payment methods and add your domain to the payment method domains, in test and in live. The site needs HTTPS.
 
 ### Styles and scripts
 
