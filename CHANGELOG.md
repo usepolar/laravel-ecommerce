@@ -8,6 +8,11 @@ All notable changes to `laravel-ecommerce` will be documented in this file.
 
 - The payments in Stripe have the id and the code of the order and the email of the customer as metadata (`order_id`, `code` and `email`), to find them there and in its reports.
 
+### Changed
+
+- The country is the first field of the shipping address.
+- The second line of the address asks for the apartment: "Apartment, suite, etc. (optional)".
+
 ## 0.2.3
 
 ### Fixed

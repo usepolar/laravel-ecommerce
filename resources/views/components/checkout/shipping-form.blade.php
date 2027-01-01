@@ -17,6 +17,15 @@
 
   <h2 class="mt-8 mb-3 font-semibold">@lang('Shipping Address')</h2>
   <div class="mb-3">
+    <x-ecommerce::label for="country" value="{{ __('Country') }}" />
+    @if (count($countries) === 1)
+      <x-ecommerce::input id="country" type="text" class="mt-1 block w-full opacity-50" :value="reset($countries)" disabled />
+    @else
+      <x-ecommerce::select id="country" class="mt-1 block w-full" wire:model="country" required autocomplete="shipping country" :options="$countries" />
+    @endif
+    <x-ecommerce::input-error for="country" class="mt-2" />
+  </div>
+  <div class="mb-3">
     <x-ecommerce::label for="name" value="{{ __('Full name') }}" />
     <x-ecommerce::input id="name" name="name" type="text" class="mt-1 block w-full" wire:model="name" required autocomplete="name" />
     <x-ecommerce::input-error for="name" class="mt-2" />
@@ -27,7 +36,7 @@
     <x-ecommerce::input-error for="address_line_1" class="mt-2" />
   </div>
   <div class="mb-3">
-    <x-ecommerce::label for="address_line_2" value="{{ __('Address line 2 (optional)') }}" />
+    <x-ecommerce::label for="address_line_2" value="{{ __('Apartment, suite, etc. (optional)') }}" />
     <x-ecommerce::input id="address_line_2" type="text" class="mt-1 block w-full" wire:model="address_line_2" autocomplete="shipping address-line2" />
     <x-ecommerce::input-error for="address_line_2" class="mt-2" />
   </div>
@@ -45,22 +54,10 @@
     </div>
   </div>
 
-  {{-- By rows: the browser makes a select shorter than an input. --}}
-  <div class="grid grid-cols-2 gap-x-4 mb-3">
-    <div class="grid grid-rows-subgrid row-span-3">
-      <x-ecommerce::label for="country" value="{{ __('Country') }}" />
-      @if (count($countries) === 1)
-        <x-ecommerce::input id="country" type="text" class="mt-1 block w-full opacity-50" :value="reset($countries)" disabled />
-      @else
-        <x-ecommerce::select id="country" class="mt-1 block w-full" wire:model="country" required autocomplete="shipping country" :options="$countries" />
-      @endif
-      <x-ecommerce::input-error for="country" class="mt-2" />
-    </div>
-    <div class="grid grid-rows-subgrid row-span-3">
-      <x-ecommerce::label for="state" value="{{ __('State/Province') }}" />
-      <x-ecommerce::input id="state" type="text" class="mt-1 block w-full" wire:model="state" required autocomplete="shipping address-level1" />
-      <x-ecommerce::input-error for="state" class="mt-2" />
-    </div>
+  <div class="mb-3">
+    <x-ecommerce::label for="state" value="{{ __('State/Province') }}" />
+    <x-ecommerce::input id="state" type="text" class="mt-1 block w-full" wire:model="state" required autocomplete="shipping address-level1" />
+    <x-ecommerce::input-error for="state" class="mt-2" />
   </div>
   <div class="mb-3">
     <x-ecommerce::label for="phone" value="{{ __('Phone') }}" />
