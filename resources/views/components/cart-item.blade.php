@@ -14,7 +14,8 @@
       aria-label="{{ __('Remove :product', ['product' => $item->name]) }}"
     >@lang('Remove')</button>
   </div>
-  <div class="flex flex-col items-center px-2">
+  {{-- Without the zoom of a double tap, as they are pressed fast. --}}
+  <div class="flex flex-col items-center px-2 touch-manipulation">
     <button
       wire:click="increment({{ $item->product_id }})"
       class="p-2"

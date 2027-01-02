@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-ecommerce` will be documented in this file.
 
+## 0.2.5
+
+### Fixed
+
+- Pressing fast the buttons for the quantity in the cart zoomed the page on a phone.
+
 ## 0.2.4
 
 ### Added
